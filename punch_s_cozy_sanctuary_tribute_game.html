@@ -1,0 +1,2136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Punch's Cozy Sanctuary — #HangInTherePunch</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Fredoka', 'Zen Maru Gothic', sans-serif;
+      background: #1e1b18;
+      color: #3d2c24;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .storybook-panel {
+      background: rgba(255, 250, 242, 0.95);
+      backdrop-filter: blur(10px);
+      border: 3px solid #e6ccb2;
+      box-shadow: 0 14px 36px rgba(45, 30, 20, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+      border-radius: 26px;
+    }
+
+    .hud-pill {
+      background: rgba(255, 249, 240, 0.9);
+      backdrop-filter: blur(8px);
+      border: 2px solid #e3c6a8;
+      box-shadow: 0 4px 12px rgba(61, 44, 36, 0.14);
+      border-radius: 9999px;
+    }
+
+    .btn-cozy {
+      background: linear-gradient(180deg, #ff9e44 0%, #f07b22 100%);
+      color: #fffdf9;
+      border: 2px solid #d46211;
+      box-shadow: 0 5px 0 #b85009, 0 8px 18px rgba(240, 123, 34, 0.35);
+      border-radius: 9999px;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+
+    .btn-cozy:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+
+    .btn-cozy:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #b85009, 0 4px 10px rgba(240, 123, 34, 0.25);
+    }
+
+    .btn-soft {
+      background: linear-gradient(180deg, #fff6eb 0%, #f5e3ce 100%);
+      color: #5c4033;
+      border: 2px solid #d9b99b;
+      box-shadow: 0 4px 0 #bfa084, 0 6px 14px rgba(61, 44, 36, 0.14);
+      border-radius: 9999px;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+    }
+
+    .btn-soft:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #bfa084;
+    }
+
+    .btn-sakura {
+      background: linear-gradient(180deg, #ff9ebb 0%, #f26d95 100%);
+      color: #fff;
+      border: 2px solid #d64b75;
+      box-shadow: 0 4px 0 #b5385e, 0 6px 16px rgba(242, 109, 149, 0.35);
+      border-radius: 9999px;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      cursor: pointer;
+    }
+
+    .btn-sakura:active, .btn-sakura.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #b5385e;
+      filter: brightness(1.08);
+    }
+
+    .touch-btn {
+      background: rgba(255, 249, 240, 0.85);
+      border: 2.5px solid rgba(217, 185, 155, 0.95);
+      box-shadow: 0 6px 16px rgba(45, 30, 20, 0.22);
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #5c4033;
+      font-weight: 700;
+      transition: transform 0.08s ease, background 0.1s ease;
+      cursor: pointer;
+    }
+
+    .touch-btn:active, .touch-btn.pressed {
+      transform: scale(0.92);
+      background: rgba(255, 224, 189, 0.96);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- TOP HUD BAR (Always Visible) -->
+    <div id="hud" class="fixed top-0 left-0 right-0 z-20 p-2.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+      <!-- Left: Chapter Selector & Comfort Meter -->
+      <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+        <div class="hud-pill px-3 py-1.5 flex items-center gap-1.5">
+          <span id="chapter-badge" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">Ch. 1</span>
+          <span id="chapter-title" class="text-xs sm:text-sm font-bold text-[#4a3525]">The Lonely Rain</span>
+          <div class="flex items-center gap-1 ml-1 border-l border-amber-300/80 pl-1.5">
+            <button data-jump-ch="1" class="ch-pill w-5 h-5 rounded-full text-[11px] font-bold bg-amber-600 text-white cursor-pointer" title="Chapter 1: The Lonely Rain">1</button>
+            <button data-jump-ch="2" class="ch-pill w-5 h-5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 hover:bg-amber-200 cursor-pointer" title="Chapter 2: Making Friends">2</button>
+            <button data-jump-ch="3" class="ch-pill w-5 h-5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 hover:bg-amber-200 cursor-pointer" title="Chapter 3: Big Brother Punch">3</button>
+            <button data-jump-ch="4" class="ch-pill w-5 h-5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 hover:bg-amber-200 cursor-pointer" title="Chapter 4: Peaceful Sunset With Family">4</button>
+          </div>
+        </div>
+
+        <!-- Comfort / Warmth Meter -->
+        <div class="hud-pill px-3 py-1.5 flex items-center gap-2" title="Hug Oran-mama (C / E / Shift or Hug button) to restore Warmth">
+          <span class="text-base">🧡</span>
+          <div class="w-16 sm:w-24 h-3.5 bg-amber-950/15 rounded-full overflow-hidden p-0.5">
+            <div id="comfort-bar" class="h-full bg-gradient-to-r from-orange-400 to-rose-400 rounded-full transition-all duration-150" style="width: 85%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Objective Pill -->
+      <div id="objective-pill" class="hud-pill px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-[#593e2e] flex items-center gap-2 order-3 lg:order-2 w-full lg:w-auto justify-center">
+        <span id="objective-icon">🌧️</span>
+        <span id="objective-text">Hold Hug (C/E) in the rain & gather fallen treats (0/5)</span>
+      </div>
+
+      <!-- Right: Counter, Tribute & Audio -->
+      <div class="flex items-center gap-2 pointer-events-auto order-2 lg:order-3">
+        <div class="hud-pill px-3 py-1.5 flex items-center gap-1.5">
+          <span id="hud-counter-icon" class="text-base">🍊</span>
+          <span id="treat-count" class="text-sm font-bold text-[#4a3525]">0/5</span>
+        </div>
+        <button id="btn-open-tribute" class="btn-sakura px-3.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+          <span>🌸</span>
+          <span>Tribute</span>
+        </button>
+        <button id="btn-mute" class="btn-soft w-9 h-9 flex items-center justify-center text-base" title="Toggle Music Box Sound">
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <!-- NON-BLOCKING WELCOME BANNER (Dismisses automatically on click or any movement/action key) -->
+    <div id="welcome-banner" class="fixed top-28 sm:top-24 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-lg transition-all duration-300">
+      <div class="storybook-panel px-5 py-4 text-center relative">
+        <button id="btn-dismiss-welcome" class="btn-soft w-7 h-7 text-xs font-bold absolute top-3 right-3 flex items-center justify-center" aria-label="Dismiss">✕</button>
+        <div class="text-xs font-bold uppercase tracking-widest text-pink-600">
+          #HangInTherePunch • In Loving Memory (2025 – 2026)
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold text-[#3d2c24] mt-0.5">
+          Punch's Cozy Sanctuary
+        </h1>
+        <p class="text-xs sm:text-sm text-[#5e4536] mt-1">
+          Move with <b>◀ ▶ / A D</b>, Jump with <b>Space / ▲</b>, and Hold or Tap <b>Hug / Greet (C / E)</b> to snuggle Oran-mama, greet friends, and cradle little monkeys!
+        </p>
+        <div class="mt-3 flex items-center justify-center gap-2">
+          <button id="btn-start-play" class="btn-cozy px-5 py-1.5 text-xs sm:text-sm font-bold">
+            Let's Go, Punch! 🐒
+          </button>
+          <button id="btn-banner-tribute" class="btn-soft px-4 py-1.5 text-xs sm:text-sm font-bold">
+            Memorial Shrine 🕯️
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHAPTER STORY TOAST -->
+    <div id="story-toast" class="hidden fixed top-28 sm:top-24 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-all duration-500 opacity-0 w-[92%] max-w-lg">
+      <div class="storybook-panel px-5 py-3.5 text-center">
+        <div id="toast-subtitle" class="text-xs font-bold uppercase tracking-widest text-orange-600 mb-0.5">Chapter 1</div>
+        <div id="toast-title" class="text-lg sm:text-xl font-bold text-[#3d2c24]">The Lonely Rain</div>
+        <p id="toast-desc" class="text-xs sm:text-sm text-[#6b4f3d] mt-1">Hold or tap Hug to snuggle Oran-mama for warmth.</p>
+      </div>
+    </div>
+
+    <!-- ON-SCREEN TOUCH / QUICK ACTION CONTROLS (Always Visible) -->
+    <div id="touch-controls" class="fixed bottom-4 left-4 right-4 z-20 flex items-end justify-between pointer-events-none">
+      <div class="flex items-center gap-3 pointer-events-auto">
+        <button id="ctrl-left" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 text-2xl" aria-label="Move Left">◀</button>
+        <button id="ctrl-right" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 text-2xl" aria-label="Move Right">▶</button>
+      </div>
+
+      <div class="flex items-center gap-2.5 sm:gap-3 pointer-events-auto">
+        <button id="ctrl-hug" class="btn-sakura px-4 sm:px-5 h-14 sm:h-16 flex flex-col items-center justify-center text-xs sm:text-sm font-bold shadow-lg" aria-label="Hug or Greet">
+          <span class="text-lg leading-none">🧸</span>
+          <span>Hug / Greet</span>
+        </button>
+        <button id="ctrl-jump" class="btn-cozy w-16 h-16 sm:w-18 sm:h-18 flex flex-col items-center justify-center text-xs sm:text-sm font-bold shadow-lg" aria-label="Jump">
+          <span class="text-xl leading-none">▲</span>
+          <span>Jump</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- MEMORIAL SHRINE MODAL -->
+    <div id="tribute-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#1c130e]/65 backdrop-blur-md">
+      <div class="storybook-panel max-w-lg w-full p-6 sm:p-7 text-center max-h-[92vh] overflow-y-auto no-scrollbar">
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-pink-600 bg-pink-50 px-3 py-1 rounded-full border border-pink-200">
+            Forever in Our Hearts
+          </span>
+          <button id="btn-close-tribute" class="btn-soft w-8 h-8 flex items-center justify-center text-sm font-bold" aria-label="Close">✕</button>
+        </div>
+
+        <div class="my-3 flex flex-col items-center">
+          <div class="w-24 h-24 rounded-full bg-gradient-to-b from-amber-100 to-orange-100 border-4 border-amber-300 flex items-center justify-center shadow-inner relative">
+            <span class="text-4xl">🐒</span>
+            <span class="text-2xl -ml-2 mt-3">🧸</span>
+            <span class="absolute -top-1 -right-1 text-xl">🌸</span>
+          </div>
+        <p class="text-xs sm:text-sm text-[#593e2e] leading-relaxed bg-amber-50/85 p-3.5 rounded-2xl border border-amber-200/70 italic">
+          "You held on when the world felt too big.<br/>
+          You found your troop, shared your warmth, and never let go.<br/>
+          <span class="not-italic font-bold text-[#3d2c24]">Rest peacefully, little Punch.</span>"
+        </p>
+        </div>
+
+        <p class="text-xs sm:text-sm text-[#593e2e] leading-relaxed bg-amber-50/85 p-3.5 rounded-2xl border border-amber-200/70">
+          From clinging tightly to his beloved stuffed orangutan for comfort, to bravely befriending the troop and comforting younger monkeys, little Punch-kun reminded millions around the world that gentleness and warmth can carry us through anything.
+        </p>
+
+        <div class="mt-4 bg-gradient-to-b from-pink-50/95 to-orange-50/95 border-2 border-pink-200/80 rounded-2xl p-4">
+          <div class="text-xs font-bold text-[#6e473b] uppercase tracking-wider mb-2">
+            Leave a Tribute Offering for Punch-kun
+          </div>
+          <div id="offering-display" class="min-h-[44px] flex flex-wrap items-center justify-center gap-1.5 text-2xl mb-3 px-2">
+            <span>🌸</span><span>🍊</span><span>🧸</span><span>🌼</span>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <button data-offering="🌸" class="offering-btn btn-soft px-3 py-1.5 text-xs sm:text-sm font-bold">+ 🌸 Sakura</button>
+            <button data-offering="🍊" class="offering-btn btn-soft px-3 py-1.5 text-xs sm:text-sm font-bold">+ 🍊 Mikan</button>
+            <button data-offering="🍠" class="offering-btn btn-soft px-3 py-1.5 text-xs sm:text-sm font-bold">+ 🍠 Sweet Potato</button>
+            <button data-offering="🧡" class="offering-btn btn-soft px-3 py-1.5 text-xs sm:text-sm font-bold">+ 🧡 Hug</button>
+          </div>
+          <div class="text-xs text-[#7a5a46] mt-2 font-medium">
+            <span id="offering-counter">4</span> tributes placed at the sanctuary shrine
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <button id="btn-tribute-resume" class="btn-cozy px-6 py-2.5 text-sm sm:text-base font-bold">
+            Return to Sanctuary
+          </button>
+          <button id="btn-tribute-restart" class="btn-soft px-5 py-2.5 text-sm font-bold">
+            Play From Chapter 1
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. PROCEDURAL WEB AUDIO ENGINE (Music Box & Chimes)
+    // =========================================================================
+    class CozyAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmTimer = null;
+        this.noteIndex = 0;
+        this.melody = [
+          349.23, 440.00, 523.25, 587.33, 523.25, 440.00,
+          392.00, 440.00, 523.25, 349.23, 392.00, 293.66,
+          349.23, 523.25, 698.46, 587.33, 523.25, 440.00,
+          392.00, 523.25, 440.00, 349.23, 0, 0
+        ];
+      }
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) this.ctx = new AudioContext();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          if (!this.bgmTimer) {
+            this.startLullaby();
+          }
+        } catch (e) {
+          // Ignore audio initialization errors
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playTone(freq, duration = 0.5, type = 'sine', volume = 0.08, delay = 0) {
+        if (this.muted || !this.ctx || freq <= 0) return;
+        try {
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.05);
+        } catch (e) {
+          // Ignore audio scheduling errors
+        }
+      }
+
+      startLullaby() {
+        this.bgmTimer = setInterval(() => {
+          if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+          const octaveMult = state.chapter === 1 ? 0.5 : 1.0;
+          const freq = this.melody[this.noteIndex % this.melody.length] * octaveMult;
+          this.noteIndex++;
+          if (freq > 0) {
+            this.playTone(freq, 1.3, 'sine', 0.04);
+            if (this.noteIndex % 3 === 0) {
+              this.playTone(freq * 0.5, 1.6, 'triangle', 0.025);
+            }
+          }
+        }, 680);
+      }
+
+      playJump() {
+        this.playTone(330, 0.16, 'sine', 0.07, 0);
+        this.playTone(495, 0.22, 'sine', 0.06, 0.05);
+      }
+
+      playBonk() {
+        this.playTone(145, 0.12, 'triangle', 0.07, 0);
+        this.playTone(110, 0.14, 'sine', 0.05, 0.03);
+      }
+
+      playCollect() {
+        this.playTone(587.33, 0.25, 'sine', 0.09, 0);
+        this.playTone(880.00, 0.4, 'sine', 0.08, 0.08);
+      }
+
+      playHugPurr() {
+        this.playTone(261.63, 0.45, 'sine', 0.055, 0);
+        this.playTone(329.63, 0.5, 'sine', 0.05, 0.06);
+      }
+
+      playFriendCheer() {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((n, idx) => this.playTone(n, 0.45, 'triangle', 0.075, idx * 0.09));
+      }
+
+      playChapterFanfare() {
+        const notes = [349.23, 440.00, 523.25, 698.46, 880.00];
+        notes.forEach((n, idx) => this.playTone(n, 0.65, 'sine', 0.09, idx * 0.12));
+      }
+    }
+
+    const audio = new CozyAudio();
+
+    // =========================================================================
+    // 2. CANVAS SETUP & WORLD CONSTANTS
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let viewWidth = window.innerWidth;
+    let viewHeight = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvas() {
+      viewWidth = window.innerWidth;
+      viewHeight = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(viewWidth * dpr);
+      canvas.height = Math.floor(viewHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const WORLD_WIDTH = 2550;
+    const WORLD_HEIGHT = 960;
+    const GRAVITY = 1580;
+    const JUMP_VELOCITY = -730; // ~168px max jump height (tuned for 105px-120px platform steps)
+
+    // Input State
+    const keys = {
+      left: false,
+      right: false,
+      up: false,
+      isHugging: false,
+      greetTimer: 0 // 0.5s tap buffer for Hug / Greet
+    };
+
+    // Game State
+    const state = {
+      paused: false,
+      chapter: 1,
+      comfort: 85,
+      maxComfort: 100,
+      treats: 0,
+      friendsMade: 0,
+      babiesRescued: 0,
+      familyGreeted: 0,
+      shelterLit: false,
+      transitioning: false,
+      finaleComplete: false,
+      time: 0,
+      camera: { x: 0, y: 0 },
+      hugSoundCooldown: 0,
+      offerings: ['🌸', '🍊', '🧸', '🌼']
+    };
+
+    // Player: Little Punch-kun
+    const punch = {
+      x: 150,
+      y: 760,
+      vx: 0,
+      vy: 0,
+      width: 42,
+      height: 48,
+      facing: 1,
+      grounded: false,
+      hugging: false,
+      hugRipple: 0,
+      walkCycle: 0,
+      bonkCooldown: 0,
+      carryingBaby: null
+    };
+
+    // =========================================================================
+    // 3. STRICT 4-SIDED SOLID PLATFORMS
+    // Stepped so Punch can jump onto every ledge cleanly without jumping through
+    // from underneath.
+    // =========================================================================
+    const platforms = [
+      // Solid Sanctuary Ground
+      { x: 0, y: 820, w: WORLD_WIDTH, h: 160, type: 'ground' },
+
+      // Zone 1: Stepped Starter Logs
+      { x: 250, y: 710, w: 175, h: 26, type: 'log' },
+      { x: 470, y: 605, w: 180, h: 26, type: 'log' },
+      { x: 695, y: 500, w: 185, h: 26, type: 'log' },
+
+      // Zone 2: Central Boulder & Canopy Steps
+      { x: 960, y: 715, w: 230, h: 105, type: 'rock' },
+      { x: 1240, y: 610, w: 180, h: 26, type: 'log' },
+      { x: 1465, y: 505, w: 190, h: 26, type: 'log' },
+
+      // Zone 3: Eastern Terrace & Great Sakura Deck
+      { x: 1730, y: 710, w: 180, h: 26, type: 'log' },
+      { x: 1955, y: 605, w: 185, h: 26, type: 'log' },
+      { x: 2180, y: 505, w: 320, h: 28, type: 'sakura_deck' }
+    ];
+
+    // Dynamic Level Entities
+    let treatsList = [];
+    let macaques = [];
+    let babyMonkeys = [];
+    let eldersAndBreezes = [];
+    let puddles = [];
+    let raindrops = [];
+    let petals = [];
+    let particles = [];
+
+    // =========================================================================
+    // 4. WEATHER, PARTICLES & CHAPTER INITIALIZATION
+    // =========================================================================
+    function initAmbientParticles() {
+      petals = [];
+      for (let i = 0; i < 65; i++) {
+        petals.push({
+          x: Math.random() * WORLD_WIDTH,
+          y: Math.random() * WORLD_HEIGHT,
+          size: 5 + Math.random() * 6,
+          vx: -18 - Math.random() * 22,
+          vy: 20 + Math.random() * 25,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 2.5,
+          shade: Math.random() > 0.4 ? '#ffb7c5' : '#ffd6e0'
+        });
+      }
+
+      raindrops = [];
+      for (let i = 0; i < 140; i++) {
+        raindrops.push({
+          x: Math.random() * WORLD_WIDTH,
+          y: Math.random() * WORLD_HEIGHT,
+          len: 12 + Math.random() * 12,
+          vy: 560 + Math.random() * 220,
+          vx: -95
+        });
+      }
+    }
+
+    function spawnBurst(x, y, emoji, count = 6) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 45 + Math.random() * 85;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 40,
+          life: 1.0,
+          decay: 0.85 + Math.random() * 0.4,
+          emoji,
+          size: 16 + Math.random() * 7
+        });
+      }
+    }
+
+    function updateChapterPills() {
+      document.querySelectorAll('.ch-pill').forEach(btn => {
+        const ch = Number(btn.getAttribute('data-jump-ch'));
+        if (ch === state.chapter) {
+          btn.className = 'ch-pill w-5 h-5 rounded-full text-[11px] font-bold bg-amber-600 text-white shadow-sm cursor-pointer';
+        } else {
+          btn.className = 'ch-pill w-5 h-5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 hover:bg-amber-200 cursor-pointer';
+        }
+      });
+    }
+
+    function setupChapter(chapterNum, silent = false) {
+      state.chapter = chapterNum;
+      state.finaleComplete = false;
+      state.transitioning = false;
+      state.shelterLit = false;
+      particles = [];
+      punch.carryingBaby = null;
+      punch.vx = 0;
+      punch.vy = 0;
+      punch.hugRipple = 0;
+      keys.greetTimer = 0;
+
+      treatsList = [];
+      macaques = [];
+      babyMonkeys = [];
+      eldersAndBreezes = [];
+      puddles = [];
+
+      if (chapterNum === 1) {
+        // CHAPTER 1: THE LONELY RAIN
+        punch.x = 140;
+        punch.y = 760;
+        state.comfort = 70;
+        state.treats = 0;
+
+        puddles = [
+          { x: 310, y: 816, w: 110 },
+          { x: 670, y: 816, w: 120 },
+          { x: 1320, y: 816, w: 120 },
+          { x: 1760, y: 816, w: 120 }
+        ];
+
+        // 5 Fallen Treats on reachable ground & low wooden logs
+        treatsList = [
+          { x: 335, y: 675, type: 'mikan', collected: false, bob: 0.2 },
+          { x: 560, y: 570, type: 'potato', collected: false, bob: 1.1 },
+          { x: 1075, y: 680, type: 'mikan', collected: false, bob: 2.0 },
+          { x: 1330, y: 575, type: 'potato', collected: false, bob: 0.8 },
+          { x: 1820, y: 675, type: 'mikan', collected: false, bob: 1.6 }
+        ];
+
+        eldersAndBreezes = [
+          { x: 520, y: 795, name: 'Aloof Elder', facing: 1 },
+          { x: 1500, y: 795, name: 'Stern Macaque', facing: -1 },
+          { x: 1960, y: 795, name: 'Grumpy Adult', facing: -1 }
+        ];
+
+        if (!silent) {
+          showToast(
+            'Chapter 1 • The Lonely Rain',
+            'A Cold, Rainy Beginning',
+            'Hold or tap Hug (C / E) to snuggle Oran-mama, gather all 5 fallen treats, and reach the Wooden Shelter!'
+          );
+        }
+      } else if (chapterNum === 2) {
+        // CHAPTER 2: MAKING FRIENDS
+        punch.x = 140;
+        punch.y = 760;
+        state.comfort = 90;
+        state.treats = 0;
+        state.friendsMade = 0;
+
+        treatsList = [
+          { x: 335, y: 675, type: 'mikan', collected: false, bob: 0.3 },
+          { x: 560, y: 570, type: 'potato', collected: false, bob: 1.2 },
+          { x: 1075, y: 680, type: 'mikan', collected: false, bob: 2.1 },
+          { x: 1330, y: 575, type: 'mikan', collected: false, bob: 0.9 },
+          { x: 1820, y: 675, type: 'potato', collected: false, bob: 1.7 }
+        ];
+
+        macaques = [
+          { x: 785, y: 475, name: 'Momo', befriended: false, hopTimer: 0, facing: -1, followOffset: 54 },
+          { x: 1555, y: 480, name: 'Kuri', befriended: false, hopTimer: 1.1, facing: -1, followOffset: 96 },
+          { x: 2320, y: 480, name: 'Hana', befriended: false, hopTimer: 2.0, facing: -1, followOffset: 138 }
+        ];
+
+        if (!silent) {
+          showToast(
+            'Chapter 2 • Making Friends',
+            'Reaching Out With Kindness',
+            'Climb the stepped wooden logs and use Hug / Greet (C / E) near Momo, Kuri, and Hana!'
+          );
+        }
+      } else if (chapterNum === 3) {
+        // CHAPTER 3: BIG BROTHER PUNCH
+        punch.x = 140;
+        punch.y = 760;
+        state.comfort = 100;
+        state.babiesRescued = 0;
+
+        babyMonkeys = [
+          { id: 1, name: 'Chibi', x: 785, y: 480, rescued: false, carried: false, shiver: 0, color: '#a37b63' },
+          { id: 2, name: 'Sora', x: 1555, y: 485, rescued: false, carried: false, shiver: 1.3, color: '#946d56' },
+          { id: 3, name: 'Mimi', x: 1820, y: 690, rescued: false, carried: false, shiver: 2.4, color: '#ab8269' }
+        ];
+
+        macaques = [
+          { x: 2240, y: 480, name: 'Momo', befriended: true, hopTimer: 0.4, facing: -1, role: 'nest' },
+          { x: 2450, y: 480, name: 'Kuri', befriended: true, hopTimer: 1.4, facing: -1, role: 'nest' }
+        ];
+
+        if (!silent) {
+          showToast(
+            'Chapter 3 • Big Brother Punch',
+            'Cradling the Little Ones',
+            'Approach each scared baby monkey (Chibi, Sora, Mimi) and press Hug / Greet (C / E) to carry them to the Cozy Troop Nest!'
+          );
+        }
+      } else if (chapterNum === 4) {
+        // CHAPTER 4: PEACEFUL SUNSET WITH FAMILY
+        punch.x = 160;
+        punch.y = 760;
+        state.comfort = 100;
+        state.familyGreeted = 0;
+
+        treatsList = [
+          { x: 560, y: 570, type: 'sakura', collected: false, bob: 0.2 },
+          { x: 1075, y: 680, type: 'sakura', collected: false, bob: 1.1 },
+          { x: 1555, y: 470, type: 'sakura', collected: false, bob: 2.0 },
+          { x: 2045, y: 570, type: 'sakura', collected: false, bob: 0.9 }
+        ];
+
+        macaques = [
+          { x: 430, y: 795, name: 'Momo', befriended: false, hopTimer: 0.2, facing: -1, followOffset: 52 },
+          { x: 990, y: 690, name: 'Kuri', befriended: false, hopTimer: 0.9, facing: -1, followOffset: 94 },
+          { x: 1490, y: 480, name: 'Hana', befriended: false, hopTimer: 1.5, facing: -1, followOffset: 136 },
+          { x: 1990, y: 580, name: 'Little Chibi', befriended: false, hopTimer: 2.1, facing: -1, followOffset: 176, isBaby: true }
+        ];
+
+        if (!silent) {
+          showToast(
+            'Chapter 4 • Peaceful Sunset With Family',
+            'Together Under the Sakura Sky',
+            'Walk with your family, greet all 4 loved ones (C / E), and reach the Great Sakura Tree resting spot.'
+          );
+        }
+      }
+
+      // Snap camera immediately on chapter start so Punch is always centered
+      state.camera.x = Math.max(0, Math.min(WORLD_WIDTH - viewWidth, punch.x + punch.width / 2 - viewWidth * 0.42));
+      state.camera.y = Math.max(0, Math.min(WORLD_HEIGHT - viewHeight, punch.y + punch.height / 2 - viewHeight * 0.62));
+
+      updateChapterPills();
+      updateHUD();
+    }
+
+    function showToast(subtitle, title, desc) {
+      const welcome = document.getElementById('welcome-banner');
+      if (welcome && !welcome.classList.contains('hidden')) {
+        welcome.classList.add('hidden');
+      }
+
+      const toast = document.getElementById('story-toast');
+      document.getElementById('toast-subtitle').textContent = subtitle;
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-desc').textContent = desc;
+
+      toast.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+      });
+
+      clearTimeout(toast._hideTimer);
+      toast._hideTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 500);
+      }, 5200);
+    }
+
+    function dismissWelcomeBanner() {
+      const welcome = document.getElementById('welcome-banner');
+      if (welcome && !welcome.classList.contains('hidden')) {
+        welcome.classList.add('hidden');
+      }
+    }
+
+    function updateHUD() {
+      const chBadge = document.getElementById('chapter-badge');
+      const chTitle = document.getElementById('chapter-title');
+      const objIcon = document.getElementById('objective-icon');
+      const objText = document.getElementById('objective-text');
+      const counterIcon = document.getElementById('hud-counter-icon');
+      const treatCount = document.getElementById('treat-count');
+      const comfortBar = document.getElementById('comfort-bar');
+
+      comfortBar.style.width = `${Math.max(0, Math.min(100, state.comfort))}%`;
+
+      if (state.chapter === 1) {
+        chBadge.textContent = 'Ch. 1';
+        chTitle.textContent = 'The Lonely Rain';
+        const gathered = treatsList.filter(t => t.collected).length;
+        counterIcon.textContent = '🍊';
+        treatCount.textContent = `${gathered}/5`;
+        if (gathered >= 5) {
+          objIcon.textContent = '🛖';
+          objText.textContent = 'All 5 treats gathered! Walk right to the Wooden Shelter ➔';
+        } else {
+          objIcon.textContent = '🌧️';
+          objText.textContent = `Hold Hug (C/E) in the rain & gather fallen treats (${gathered}/5)`;
+        }
+      } else if (state.chapter === 2) {
+        chBadge.textContent = 'Ch. 2';
+        chTitle.textContent = 'Making Friends';
+        counterIcon.textContent = '💖';
+        treatCount.textContent = `${state.friendsMade}/3`;
+        objIcon.textContent = '🐒';
+        objText.textContent = state.friendsMade < 3
+          ? `Climb logs & use Hug/Greet near Momo, Kuri, and Hana (${state.friendsMade}/3)`
+          : 'All 3 friends joined! Walk right to the Sunlit Clearing ➔';
+      } else if (state.chapter === 3) {
+        chBadge.textContent = 'Ch. 3';
+        chTitle.textContent = 'Big Brother Punch';
+        counterIcon.textContent = '🧸';
+        treatCount.textContent = `${state.babiesRescued}/3`;
+        objIcon.textContent = '🐣';
+        if (punch.carryingBaby) {
+          objText.textContent = `Holding ${punch.carryingBaby.name}! Carry them to the Cozy Troop Nest on the right ➔`;
+        } else {
+          objText.textContent = `Use Hug/Greet to cradle scared baby monkeys to the Cozy Nest (${state.babiesRescued}/3)`;
+        }
+      } else {
+        chBadge.textContent = 'Ch. 4';
+        chTitle.textContent = 'Peaceful Sunset';
+        counterIcon.textContent = '🌸';
+        treatCount.textContent = `${state.familyGreeted}/4`;
+        objIcon.textContent = '🌅';
+        objText.textContent = state.familyGreeted < 4
+          ? `Walk together & greet all 4 family members (${state.familyGreeted}/4)`
+          : 'Walk together to the Great Sakura Tree resting spot on the right ➔';
+      }
+    }
+
+    // =========================================================================
+    // 5. INPUT HANDLING (Keyboard + Pointer/Touch Buttons)
+    // =========================================================================
+    const HUG_GREET_CODES = new Set([
+      'KeyC', 'KeyE', 'ShiftLeft', 'ShiftRight', 'KeyS', 'ArrowDown'
+    ]);
+
+    function triggerHugOrGreetPulse() {
+      dismissWelcomeBanner();
+      keys.greetTimer = 0.5; // 0.5s tap buffer
+      punch.hugRipple = 1.0;
+      if (!state.paused) {
+        performContextInteract(true);
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) {
+        dismissWelcomeBanner();
+        keys.left = true;
+      }
+      if (['ArrowRight', 'KeyD'].includes(e.code)) {
+        dismissWelcomeBanner();
+        keys.right = true;
+      }
+      if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) {
+        const spaceOnControl = e.code === 'Space'
+          && e.target instanceof HTMLElement
+          && e.target.closest('button, input, select, textarea, a, [contenteditable="true"]')
+          && !e.target.closest('#ctrl-jump');
+        if (spaceOnControl) return;
+        if (e.code === 'Space') e.preventDefault();
+        dismissWelcomeBanner();
+        if (!keys.up && !state.paused) triggerJump();
+        keys.up = true;
+      }
+      if (HUG_GREET_CODES.has(e.code)) {
+        if (!keys.isHugging) {
+          triggerHugOrGreetPulse();
+        }
+        keys.isHugging = true;
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = false;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = false;
+      if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) keys.up = false;
+      if (HUG_GREET_CODES.has(e.code)) keys.isHugging = false;
+    });
+
+    window.addEventListener('blur', () => {
+      keys.left = false;
+      keys.right = false;
+      keys.up = false;
+      keys.isHugging = false;
+    });
+
+    function bindHoldButton(el, prop, onPress = null) {
+      if (!el) return;
+      const start = (e) => {
+        if (e && e.cancelable) e.preventDefault();
+        audio.init();
+        dismissWelcomeBanner();
+        const wasDown = keys[prop];
+        keys[prop] = true;
+        el.classList.add('pressed');
+        if (!wasDown && onPress) onPress();
+      };
+      const end = (e) => {
+        if (e && e.cancelable) e.preventDefault();
+        keys[prop] = false;
+        el.classList.remove('pressed');
+      };
+      el.addEventListener('pointerdown', start);
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointerleave', end);
+      el.addEventListener('pointercancel', end);
+      el.addEventListener('mousedown', start);
+      el.addEventListener('mouseup', end);
+      el.addEventListener('touchstart', start, { passive: false });
+      el.addEventListener('touchend', end, { passive: false });
+      el.addEventListener('touchcancel', end, { passive: false });
+    }
+
+    bindHoldButton(document.getElementById('ctrl-left'), 'left');
+    bindHoldButton(document.getElementById('ctrl-right'), 'right');
+    bindHoldButton(document.getElementById('ctrl-hug'), 'isHugging', () => {
+      triggerHugOrGreetPulse();
+    });
+    bindHoldButton(document.getElementById('ctrl-jump'), 'up', () => {
+      if (!state.paused) triggerJump();
+    });
+
+    function triggerJump() {
+      if (punch.grounded) {
+        punch.vy = JUMP_VELOCITY;
+        punch.grounded = false;
+        audio.playJump();
+        spawnBurst(punch.x + punch.width / 2, punch.y + punch.height, '✨', 3);
+      }
+    }
+
+    function performContextInteract(isManualPress = false) {
+      const interactRadius = 105;
+      const px = punch.x + punch.width / 2;
+      const py = punch.y + punch.height / 2;
+
+      // Chapter 3: Pick up and cradle a nearby baby monkey
+      if (state.chapter === 3 && !punch.carryingBaby) {
+        for (const baby of babyMonkeys) {
+          if (baby.rescued || baby.carried) continue;
+          const dist = Math.hypot(px - baby.x, py - baby.y);
+          if (dist <= interactRadius) {
+            baby.carried = true;
+            punch.carryingBaby = baby;
+            audio.playHugPurr();
+            spawnBurst(baby.x, baby.y - 16, '🧡', 6);
+            showToast(
+              `Cradling ${baby.name}`,
+              `Holding Little ${baby.name}!`,
+              `Carry ${baby.name} gently across the logs to the Cozy Troop Nest on the right.`
+            );
+            updateHUD();
+            return true;
+          }
+        }
+      }
+
+      // Chapter 2 or 4: Greet / Befriend nearby macaque
+      if (state.chapter === 2 || state.chapter === 4) {
+        for (const m of macaques) {
+          if (m.befriended) continue;
+          const dist = Math.hypot(px - m.x, py - m.y);
+          if (dist <= interactRadius) {
+            befriendMacaque(m);
+            return true;
+          }
+        }
+      }
+
+      // Manual press feedback (soothes loneliness & spawns warm hearts)
+      if (isManualPress) {
+        state.comfort = Math.min(state.maxComfort, state.comfort + 8);
+        audio.playHugPurr();
+        spawnBurst(px, punch.y - 8, '🧡', 4);
+      }
+      return false;
+    }
+
+    function befriendMacaque(m) {
+      if (m.befriended) return;
+      m.befriended = true;
+      audio.playFriendCheer();
+      spawnBurst(m.x, m.y - 20, '💖', 7);
+
+      if (state.chapter === 2) {
+        state.friendsMade++;
+        state.comfort = state.maxComfort;
+        showToast(
+          `New Friend • ${m.name}`,
+          `${m.name} joins Punch!`,
+          state.friendsMade < 3
+            ? `${m.name} happily follows Punch now! (${state.friendsMade}/3 friends)`
+            : `All 3 friends joined! Walk right to the Sunlit Clearing ➔`
+        );
+      } else if (state.chapter === 4) {
+        state.familyGreeted++;
+        state.comfort = state.maxComfort;
+        showToast(
+          `Family Together • ${m.name}`,
+          `${m.name} walks beside Punch`,
+          state.familyGreeted < 4
+            ? `Walking together under the sunset sky. (${state.familyGreeted}/4 family members)`
+            : `All 4 family members are with you! Walk to the Great Sakura Tree bed ➔`
+        );
+      }
+      updateHUD();
+    }
+
+    // =========================================================================
+    // 6. HUD, WELCOME BANNER & MEMORIAL SHRINE CONTROLS
+    // =========================================================================
+    document.getElementById('btn-start-play').addEventListener('click', (e) => {
+      audio.init();
+      dismissWelcomeBanner();
+      audio.playHugPurr();
+      e.currentTarget.blur();
+    });
+
+    document.getElementById('btn-dismiss-welcome').addEventListener('click', (e) => {
+      audio.init();
+      dismissWelcomeBanner();
+      e.currentTarget.blur();
+    });
+
+    document.getElementById('btn-banner-tribute').addEventListener('click', () => {
+      dismissWelcomeBanner();
+      openTributeModal();
+    });
+
+    document.querySelectorAll('.ch-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        audio.init();
+        dismissWelcomeBanner();
+        const ch = Number(btn.getAttribute('data-jump-ch'));
+        state.paused = false;
+        setupChapter(ch);
+        btn.blur();
+      });
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', (e) => {
+      audio.init();
+      const muted = audio.toggleMute();
+      e.currentTarget.textContent = muted ? '🔇' : '🔊';
+    });
+
+    function openTributeModal() {
+      audio.init();
+      state.paused = true;
+      document.getElementById('tribute-modal').classList.remove('hidden');
+      renderOfferings();
+    }
+
+    function closeTributeModal() {
+      document.getElementById('tribute-modal').classList.add('hidden');
+      state.paused = false;
+    }
+
+    document.getElementById('btn-open-tribute').addEventListener('click', openTributeModal);
+    document.getElementById('btn-close-tribute').addEventListener('click', closeTributeModal);
+
+    document.getElementById('btn-tribute-resume').addEventListener('click', () => {
+      closeTributeModal();
+    });
+
+    document.getElementById('btn-tribute-restart').addEventListener('click', (e) => {
+      state.paused = false;
+      setupChapter(1);
+      closeTributeModal();
+      e.currentTarget.blur();
+    });
+
+    function renderOfferings() {
+      const display = document.getElementById('offering-display');
+      const counter = document.getElementById('offering-counter');
+      const visible = state.offerings.slice(-22);
+      display.innerHTML = visible
+        .map(item => `<span class="inline-block transform hover:scale-125 transition-transform">${item}</span>`)
+        .join('');
+      counter.textContent = state.offerings.length;
+    }
+
+    document.querySelectorAll('.offering-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        audio.init();
+        const emoji = btn.getAttribute('data-offering');
+        state.offerings.push(emoji);
+        renderOfferings();
+        audio.playCollect();
+      });
+    });
+
+    // =========================================================================
+    // 7. STRICT 4-SIDED SOLID PLATFORM PHYSICS & CHAPTER LOGIC
+    // =========================================================================
+    function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+      return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+    }
+
+    function update(dt) {
+      state.time += dt;
+
+      // Ambient petals
+      for (const p of petals) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vRot * dt;
+        if (p.x < -20) p.x = WORLD_WIDTH + 20;
+        if (p.y > WORLD_HEIGHT + 20) {
+          p.y = -20;
+          p.x = Math.random() * WORLD_WIDTH;
+        }
+      }
+
+      // Chapter 1 rain
+      if (state.chapter === 1) {
+        for (const r of raindrops) {
+          r.x += r.vx * dt;
+          r.y += r.vy * dt;
+          if (r.y > WORLD_HEIGHT) {
+            r.y = -20;
+            r.x = Math.random() * WORLD_WIDTH;
+          }
+          if (r.x < 0) r.x += WORLD_WIDTH;
+        }
+      }
+
+      // Floating emoji particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= pt.decay * dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      if (state.paused) return;
+
+      if (punch.bonkCooldown > 0) punch.bonkCooldown = Math.max(0, punch.bonkCooldown - dt);
+      if (keys.greetTimer > 0) keys.greetTimer = Math.max(0, keys.greetTimer - dt);
+      if (punch.hugRipple > 0) punch.hugRipple = Math.max(0, punch.hugRipple - dt * 1.4);
+
+      const activeHugOrGreet = keys.isHugging || keys.greetTimer > 0;
+      if (activeHugOrGreet) {
+        performContextInteract(false);
+      }
+
+      // Hugging Oran-mama (in Chapters 1, 2, 4 when not carrying a baby)
+      punch.hugging = activeHugOrGreet && !punch.carryingBaby;
+      if (punch.hugging) {
+        if (punch.hugRipple < 0.35) punch.hugRipple = 0.85;
+        state.comfort = Math.min(state.maxComfort, state.comfort + 34 * dt);
+        state.hugSoundCooldown -= dt;
+        if (state.hugSoundCooldown <= 0) {
+          audio.playHugPurr();
+          spawnBurst(punch.x + punch.width / 2, punch.y - 6, '🧡', 3);
+          state.hugSoundCooldown = 0.65;
+        }
+      } else if (state.chapter === 1) {
+        state.comfort = Math.max(15, state.comfort - 2.8 * dt);
+      }
+
+      // Horizontal Movement
+      const moveSpeed = keys.isHugging
+        ? 135
+        : (punch.carryingBaby ? 255 : 300);
+
+      if (keys.left && !keys.right) {
+        punch.vx = -moveSpeed;
+        punch.facing = -1;
+      } else if (keys.right && !keys.left) {
+        punch.vx = moveSpeed;
+        punch.facing = 1;
+      } else {
+        punch.vx *= Math.pow(0.001, dt);
+        if (Math.abs(punch.vx) < 4) punch.vx = 0;
+      }
+
+      if (Math.abs(punch.vx) > 15 && punch.grounded) {
+        punch.walkCycle += dt * 11;
+      } else {
+        punch.walkCycle = 0;
+      }
+
+      // -----------------------------------------------------------------------
+      // STRICT 4-SIDED SOLID PLATFORM COLLISION
+      // Step 1: Resolve X-axis (Left & Right walls)
+      // -----------------------------------------------------------------------
+      punch.x += punch.vx * dt;
+      punch.x = Math.max(20, Math.min(WORLD_WIDTH - punch.width - 20, punch.x));
+
+      for (const plat of platforms) {
+        if (rectsOverlap(punch.x, punch.y, punch.width, punch.height, plat.x, plat.y, plat.w, plat.h)) {
+          if (punch.vx > 0) {
+            punch.x = plat.x - punch.width;
+            punch.vx = 0;
+          } else if (punch.vx < 0) {
+            punch.x = plat.x + plat.w;
+            punch.vx = 0;
+          }
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // Step 2: Resolve Y-axis (Landing on top & Head bonk from underneath)
+      // -----------------------------------------------------------------------
+      punch.vy += GRAVITY * dt;
+      punch.y += punch.vy * dt;
+      punch.grounded = false;
+
+      for (const plat of platforms) {
+        if (rectsOverlap(punch.x, punch.y, punch.width, punch.height, plat.x, plat.y, plat.w, plat.h)) {
+          if (punch.vy > 0) {
+            punch.y = plat.y - punch.height;
+            punch.vy = 0;
+            punch.grounded = true;
+          } else if (punch.vy < 0) {
+            punch.y = plat.y + plat.h;
+            punch.vy = 0;
+            if (punch.bonkCooldown <= 0) {
+              punch.bonkCooldown = 0.25;
+              audio.playBonk();
+              spawnBurst(punch.x + punch.width / 2, punch.y, '💫', 3);
+            }
+          }
+        }
+      }
+
+      // Collectibles (Treats & Sakura Blossoms)
+      for (const t of treatsList) {
+        if (t.collected) continue;
+        t.bob += dt * 3.5;
+        const dist = Math.hypot((punch.x + 21) - t.x, (punch.y + 24) - t.y);
+        if (dist < 60) {
+          t.collected = true;
+          state.treats++;
+          state.comfort = Math.min(state.maxComfort, state.comfort + 18);
+          audio.playCollect();
+          const icon = t.type === 'sakura' ? '🌸' : (t.type === 'mikan' ? '🍊' : '🍠');
+          spawnBurst(t.x, t.y, icon, 6);
+          updateHUD();
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // CHAPTER 1 COMPLETION: Collect 5 treats -> Reach Wooden Shelter (x >= 2160)
+      // -----------------------------------------------------------------------
+      if (state.chapter === 1) {
+        const gathered = treatsList.filter(t => t.collected).length;
+        if (gathered >= 5 && !state.shelterLit) {
+          state.shelterLit = true;
+          audio.playFriendCheer();
+          spawnBurst(2220, 750, '✨', 10);
+          showToast(
+            'Shelter Beacon Lit! 🛖',
+            'All 5 Fallen Treats Gathered!',
+            'Walk right to the glowing Wooden Shelter to complete Chapter 1!'
+          );
+          updateHUD();
+        }
+
+        if (state.shelterLit && !state.transitioning && punch.x >= 2140) {
+          state.transitioning = true;
+          audio.playChapterFanfare();
+          spawnBurst(punch.x + 21, punch.y, '🌟', 12);
+          showToast(
+            'Chapter 1 Complete! 🌅',
+            'Morning Breaks Over Ichikawa',
+            'Punch made it through the lonely rain with Oran-mama. Time to make friends!'
+          );
+          setTimeout(() => {
+            if (state.chapter === 1) setupChapter(2);
+          }, 1200);
+          return;
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // CHAPTER 2 & 4: Befriend / Greet Macaques & Have Them Follow Punch
+      // -----------------------------------------------------------------------
+      for (const m of macaques) {
+        m.hopTimer += dt * 3;
+        if (!m.befriended) {
+          m.facing = punch.x < m.x ? -1 : 1;
+          const dist = Math.hypot((punch.x + 21) - m.x, (punch.y + 24) - m.y);
+          if ((dist < 58 || (dist <= 105 && activeHugOrGreet)) && (state.chapter === 2 || state.chapter === 4)) {
+            befriendMacaque(m);
+          }
+        } else if (m.followOffset) {
+          const desiredX = punch.x + 21 - punch.facing * m.followOffset;
+          const dx = desiredX - m.x;
+          if (Math.abs(dx) > 6) {
+            m.x += dx * Math.min(1, dt * 4.5);
+            m.facing = dx > 0 ? 1 : -1;
+          }
+          const desiredY = punch.y + punch.height - 24;
+          m.y += (desiredY - m.y) * Math.min(1, dt * 5.2);
+        }
+      }
+
+      // CHAPTER 2 COMPLETION: Befriend all 3 peers -> Advance to Chapter 3
+      if (state.chapter === 2 && state.friendsMade >= 3 && !state.transitioning) {
+        state.transitioning = true;
+        audio.playChapterFanfare();
+        showToast(
+          'Chapter 2 Complete! 💖',
+          'Momo, Kuri & Hana Are Friends!',
+          'Now Punch looks out for the even smaller baby monkeys in the troop...'
+        );
+        setTimeout(() => {
+          if (state.chapter === 2) setupChapter(3);
+        }, 1200);
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // CHAPTER 3: Hold & Carry Small Scared Monkeys to the Cozy Troop Nest
+      // -----------------------------------------------------------------------
+      if (state.chapter === 3) {
+        for (const baby of babyMonkeys) {
+          baby.shiver += dt * 14;
+          if (!baby.rescued && !baby.carried && !punch.carryingBaby) {
+            const dist = Math.hypot((punch.x + 21) - baby.x, (punch.y + 24) - baby.y);
+            if (dist < 56 || (dist <= 105 && activeHugOrGreet)) {
+              baby.carried = true;
+              punch.carryingBaby = baby;
+              audio.playHugPurr();
+              spawnBurst(baby.x, baby.y - 16, '🧡', 6);
+              showToast(
+                `Cradling ${baby.name}`,
+                `Holding Little ${baby.name}!`,
+                `Carry ${baby.name} gently across the logs to the Cozy Troop Nest on the Sakura Deck ➔`
+              );
+              updateHUD();
+            }
+          }
+        }
+
+        // Deliver carried baby monkey to the Cozy Troop Nest on the Sakura Deck (x >= 2180, y <= 515)
+        if (punch.carryingBaby && punch.x >= 2180 && punch.y + punch.height <= 515) {
+          const delivered = punch.carryingBaby;
+          delivered.carried = false;
+          delivered.rescued = true;
+          delivered.x = 2295 + state.babiesRescued * 48;
+          delivered.y = 481;
+          punch.carryingBaby = null;
+          state.babiesRescued++;
+          state.comfort = 100;
+          audio.playFriendCheer();
+          spawnBurst(delivered.x, delivered.y - 20, '💖', 8);
+
+          if (state.babiesRescued >= 3 && !state.transitioning) {
+            state.transitioning = true;
+            audio.playChapterFanfare();
+            showToast(
+              'Chapter 3 Complete! 🧸',
+              'All Little Ones Are Safe & Warm',
+              'As the golden sunset falls, Punch walks peacefully with his family...'
+            );
+            setTimeout(() => {
+              if (state.chapter === 3) setupChapter(4);
+            }, 1200);
+            return;
+          } else {
+            showToast(
+              `${delivered.name} is Safe!`,
+              `Cozy in the Nest (${state.babiesRescued}/3)`,
+              `Go back and carry the remaining baby monkeys to safety!`
+            );
+            updateHUD();
+          }
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // CHAPTER 4 COMPLETION: Greet all 4 family members & reach Great Sakura Tree Bed
+      // -----------------------------------------------------------------------
+      if (state.chapter === 4) {
+        if (!state.finaleComplete && state.familyGreeted >= 4 && punch.x >= 2200 && punch.y + punch.height <= 515) {
+          state.finaleComplete = true;
+          openTributeModal();
+          return;
+        }
+      }
+
+      updateHUD();
+
+      // Smooth Camera Follow centered on Punch
+      const targetCamX = punch.x + punch.width / 2 - viewWidth * 0.42;
+      const targetCamY = punch.y + punch.height / 2 - viewHeight * 0.62;
+      state.camera.x += (Math.max(0, Math.min(WORLD_WIDTH - viewWidth, targetCamX)) - state.camera.x) * Math.min(1, dt * 7.5);
+      state.camera.y += (Math.max(0, Math.min(WORLD_HEIGHT - viewHeight, targetCamY)) - state.camera.y) * Math.min(1, dt * 7.5);
+    }
+
+    // =========================================================================
+    // 8. STORYBOOK 2D CANVAS RENDERING
+    // =========================================================================
+    function drawBackground() {
+      const grad = ctx.createLinearGradient(0, 0, 0, viewHeight);
+      if (state.chapter === 1) {
+        grad.addColorStop(0, '#5c6b7a');
+        grad.addColorStop(0.55, '#8d9ba8');
+        grad.addColorStop(1, '#7a8f7b');
+      } else if (state.chapter === 2) {
+        grad.addColorStop(0, '#ffe4c4');
+        grad.addColorStop(0.55, '#fff4e0');
+        grad.addColorStop(1, '#dcebc8');
+      } else if (state.chapter === 3) {
+        grad.addColorStop(0, '#ffd4b2');
+        grad.addColorStop(0.55, '#ffecd2');
+        grad.addColorStop(1, '#d5e6be');
+      } else {
+        grad.addColorStop(0, '#f2a6c2');
+        grad.addColorStop(0.45, '#ffc8a2');
+        grad.addColorStop(1, '#d8e2c3');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
+
+      if (state.chapter === 1) {
+        ctx.fillStyle = 'rgba(65, 76, 89, 0.45)';
+        for (let i = 0; i < 6; i++) {
+          const cx = ((i * 340 - state.camera.x * 0.12) % (viewWidth + 360));
+          ctx.beginPath();
+          ctx.arc(cx, 75, 75, 0, Math.PI * 2);
+          ctx.arc(cx + 60, 65, 90, 0, Math.PI * 2);
+          ctx.arc(cx + 130, 80, 70, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        const sunX = viewWidth * 0.78 - state.camera.x * 0.06;
+        const sunY = state.chapter === 4 ? viewHeight * 0.32 : viewHeight * 0.22;
+        const sunGrad = ctx.createRadialGradient(sunX, sunY, 14, sunX, sunY, 180);
+        sunGrad.addColorStop(0, 'rgba(255, 248, 220, 0.95)');
+        sunGrad.addColorStop(0.45, 'rgba(255, 196, 140, 0.45)');
+        sunGrad.addColorStop(1, 'rgba(255, 196, 140, 0)');
+        ctx.fillStyle = sunGrad;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 180, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawHills(0.15, state.chapter === 1 ? '#6e8075' : '#d5e3c3', 180);
+      drawHills(0.3, state.chapter === 1 ? '#5d7065' : '#bdd4a7', 120);
+    }
+
+    function drawHills(parallax, color, heightOffset) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, viewHeight);
+      const step = 180;
+      for (let sx = -step; sx <= viewWidth + step; sx += step) {
+        const wx = sx + state.camera.x * parallax;
+        const hillY = viewHeight - heightOffset - Math.sin(wx * 0.0032) * 55 - Math.cos(wx * 0.0017) * 35;
+        ctx.lineTo(sx, hillY);
+      }
+      ctx.lineTo(viewWidth, viewHeight);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawSakuraTree(x, y, scale = 1, bareInRain = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = bareInRain ? '#4f3a30' : '#6e4c3b';
+      ctx.beginPath();
+      ctx.moveTo(-16, 0);
+      ctx.quadraticCurveTo(-10, -90, -26, -155);
+      ctx.lineTo(-10, -162);
+      ctx.quadraticCurveTo(2, -105, 8, -145);
+      ctx.lineTo(22, -140);
+      ctx.quadraticCurveTo(10, -80, 18, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      const puffs = bareInRain
+        ? [
+            { cx: -32, cy: -162, r: 44, c: '#7a8a7e' },
+            { cx: 28, cy: -156, r: 40, c: '#6b7a70' },
+            { cx: 0, cy: -188, r: 52, c: '#86968a' }
+          ]
+        : [
+            { cx: -38, cy: -165, r: 52, c: '#ffcad4' },
+            { cx: 34, cy: -158, r: 48, c: '#ffb3c6' },
+            { cx: 0, cy: -195, r: 62, c: '#ffd6e0' },
+            { cx: -15, cy: -150, r: 42, c: '#ff9ebb' }
+          ];
+      for (const p of puffs) {
+        ctx.fillStyle = p.c;
+        ctx.beginPath();
+        ctx.arc(p.cx, p.cy, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawWoodenSign(x, y, line1, line2) {
+      ctx.save();
+      ctx.fillStyle = '#6e4420';
+      ctx.fillRect(x - 4, y - 56, 8, 56);
+      ctx.fillStyle = '#f5ebe0';
+      ctx.strokeStyle = '#b08968';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(x - 62, y - 82, 124, 36, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#5c4033';
+      ctx.font = 'bold 10px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(line1, x, y - 67);
+      ctx.fillStyle = '#d96b27';
+      ctx.fillText(line2, x, y - 54);
+      ctx.restore();
+    }
+
+    function drawWoodenShelterGoal(x, y, isLit) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      if (isLit) {
+        const pulse = 0.85 + Math.sin(state.time * 4.5) * 0.15;
+        const beamGrad = ctx.createRadialGradient(0, -70, 12, 0, -70, 175 * pulse);
+        beamGrad.addColorStop(0, 'rgba(255, 224, 102, 0.82)');
+        beamGrad.addColorStop(0.55, 'rgba(255, 179, 71, 0.35)');
+        beamGrad.addColorStop(1, 'rgba(255, 179, 71, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.arc(0, -70, 175 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#5c3a21';
+      ctx.fillRect(-62, -96, 12, 96);
+      ctx.fillRect(50, -96, 12, 96);
+
+      ctx.fillStyle = isLit ? '#ffcf70' : '#7a5c43';
+      ctx.beginPath();
+      ctx.roundRect(-38, -22, 76, 22, 8);
+      ctx.fill();
+
+      ctx.fillStyle = '#7f4f24';
+      ctx.beginPath();
+      ctx.moveTo(-78, -90);
+      ctx.lineTo(0, -138);
+      ctx.lineTo(78, -90);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = isLit ? '#ffd166' : '#4a2e16';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = isLit ? '#fff3b0' : '#9aa5b1';
+      ctx.beginPath();
+      ctx.arc(0, -78, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      const gathered = treatsList.filter(t => t.collected).length;
+      ctx.fillStyle = 'rgba(255, 250, 242, 0.95)';
+      ctx.beginPath();
+      ctx.roundRect(-84, -172, 168, 26, 12);
+      ctx.fill();
+      ctx.fillStyle = isLit ? '#d96b27' : '#5c4033';
+      ctx.font = 'bold 12px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(isLit ? '🛖 Wooden Shelter (Enter!)' : `🛖 Wooden Shelter (${gathered}/5)`, 0, -155);
+
+      ctx.restore();
+    }
+
+    function drawPlatformsAndScenery() {
+      const isRainy = state.chapter === 1;
+      drawSakuraTree(340, 820, 1.0, isRainy);
+      drawSakuraTree(1220, 820, 1.1, isRainy);
+      drawSakuraTree(1780, 820, 0.95, isRainy);
+      drawSakuraTree(2350, 505, 1.35, isRainy);
+
+      drawWoodenSign(95, 820, 'Ichikawa Zoo', isRainy ? 'Rainy Days...' : 'Punch-kun');
+
+      if (state.chapter === 1) {
+        drawWoodenShelterGoal(2220, 820, state.shelterLit);
+      }
+
+      for (const pud of puddles) {
+        ctx.fillStyle = 'rgba(130, 165, 195, 0.72)';
+        ctx.beginPath();
+        ctx.ellipse(pud.x + pud.w / 2, pud.y + 4, pud.w / 2, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const plat of platforms) {
+        if (plat.type === 'ground') {
+          ctx.fillStyle = isRainy ? '#5e4b3e' : '#8c674d';
+          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+          ctx.fillStyle = isRainy ? '#567349' : '#7cb356';
+          ctx.fillRect(plat.x, plat.y, plat.w, 22);
+          ctx.fillStyle = isRainy ? '#688759' : '#95c96b';
+          ctx.fillRect(plat.x, plat.y, plat.w, 8);
+        } else if (plat.type === 'log') {
+          ctx.fillStyle = isRainy ? '#6e4b34' : '#9c6644';
+          ctx.beginPath();
+          ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 11);
+          ctx.fill();
+          ctx.strokeStyle = isRainy ? '#4a3121' : '#7f4f24';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.fillStyle = isRainy ? '#b09376' : '#ddb892';
+          ctx.beginPath();
+          ctx.arc(plat.x + 12, plat.y + plat.h / 2, 8.5, 0, Math.PI * 2);
+          ctx.arc(plat.x + plat.w - 12, plat.y + plat.h / 2, 8.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (plat.type === 'rock') {
+          ctx.fillStyle = isRainy ? '#6c7378' : '#94999c';
+          ctx.beginPath();
+          ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 20);
+          ctx.fill();
+          ctx.fillStyle = isRainy ? '#5c7a4f' : '#86ba63';
+          ctx.beginPath();
+          ctx.roundRect(plat.x + 8, plat.y, plat.w - 16, 12, 8);
+          ctx.fill();
+        } else if (plat.type === 'sakura_deck') {
+          ctx.fillStyle = '#b07d62';
+          ctx.beginPath();
+          ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 12);
+          ctx.fill();
+          ctx.fillStyle = isRainy ? '#9db09e' : '#ffb7c5';
+          ctx.beginPath();
+          ctx.roundRect(plat.x + 12, plat.y - 4, plat.w - 24, 8, 4);
+          ctx.fill();
+
+          const signTop = state.chapter === 3 ? 'Cozy Troop Nest' : 'Great Sakura Tree';
+          drawWoodenSign(plat.x + plat.w - 65, plat.y, signTop, '#HangInTherePunch');
+        }
+      }
+    }
+
+    function drawTreats() {
+      for (const t of treatsList) {
+        if (t.collected) continue;
+        const by = t.y + Math.sin(t.bob) * 5;
+        ctx.save();
+        ctx.translate(t.x, by);
+
+        ctx.fillStyle = t.type === 'sakura'
+          ? 'rgba(255, 183, 197, 0.55)'
+          : 'rgba(255, 223, 128, 0.45)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (t.type === 'sakura') {
+          ctx.font = '22px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🌸', 0, 8);
+        } else if (t.type === 'mikan') {
+          ctx.fillStyle = '#ff8c1a';
+          ctx.beginPath();
+          ctx.arc(0, 2, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#4d9936';
+          ctx.beginPath();
+          ctx.ellipse(3, -10, 5, 2.5, -0.4, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.rotate(-0.35);
+          ctx.fillStyle = '#9e3b68';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 14, 8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffd166';
+          ctx.beginPath();
+          ctx.arc(0, 0, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawOrangutanPlushie(x, y, scale = 1, hugged = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      ctx.strokeStyle = '#e86f1c';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-10, -2);
+      ctx.quadraticCurveTo(-18, hugged ? -6 : 6, -12, hugged ? -12 : 12);
+      ctx.moveTo(10, -2);
+      ctx.quadraticCurveTo(18, hugged ? -6 : 6, 12, hugged ? -12 : 12);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f27d24';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 12, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ff8c33';
+      ctx.beginPath();
+      ctx.arc(0, -12, 10.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffd2a6';
+      ctx.beginPath();
+      ctx.ellipse(0, -10, 6.5, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#3d2516';
+      ctx.beginPath();
+      ctx.arc(-3.5, -13, 1.6, 0, Math.PI * 2);
+      ctx.arc(3.5, -13, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#3d2516';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, -9.5, 2.5, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawFloatingPrompt(x, y, label) {
+      const bob = Math.sin(state.time * 5) * 3;
+      ctx.save();
+      ctx.translate(x, y + bob);
+      ctx.font = 'bold 11px Fredoka, sans-serif';
+      const w = Math.max(136, ctx.measureText(label).width + 20);
+      ctx.fillStyle = 'rgba(255, 248, 235, 0.96)';
+      ctx.strokeStyle = '#f26d95';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -13, w, 24, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#b5385e';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, 0, 3);
+      ctx.restore();
+    }
+
+    function drawMacaqueCharacter(x, y, facing, options = {}) {
+      const {
+        isPunch = false,
+        hugging = false,
+        walkCycle = 0,
+        befriended = false,
+        name = '',
+        scale = 1,
+        sadRainLook = false,
+        carryingBaby = null
+      } = options;
+
+      ctx.save();
+      ctx.translate(x, y);
+      const bob = Math.abs(Math.sin(walkCycle)) * 3.5;
+      ctx.translate(0, -bob);
+      ctx.scale(facing * scale, scale);
+
+      // Soft ground shadow
+      ctx.fillStyle = 'rgba(45, 30, 20, 0.18)';
+      ctx.beginPath();
+      ctx.ellipse(0, 24 + bob, 18, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Oran-mama on Punch's back when walking
+      if (isPunch && !hugging) {
+        drawOrangutanPlushie(-11, 2, 0.88, false);
+      }
+
+      // Curly tail
+      ctx.strokeStyle = '#7c5842';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-12, 12);
+      ctx.quadraticCurveTo(-22, 6, -18, -1);
+      ctx.stroke();
+
+      // Animated Legs
+      const legSwing = Math.sin(walkCycle) * 5;
+      ctx.fillStyle = '#6e4d3a';
+      ctx.beginPath();
+      ctx.roundRect(-9 + legSwing, 14, 7, 11, 3.5);
+      ctx.roundRect(2 - legSwing, 14, 7, 11, 3.5);
+      ctx.fill();
+
+      // Fluffy Torso
+      ctx.fillStyle = isPunch ? '#8c654d' : '#7a5742';
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 14, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cream Belly Patch
+      ctx.fillStyle = '#e8d5c4';
+      ctx.beginPath();
+      ctx.ellipse(3, 7, 8, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Head
+      ctx.fillStyle = isPunch ? '#966e54' : '#825d46';
+      ctx.beginPath();
+      ctx.arc(1, -11, 14.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Baby Hair Tuft
+      ctx.beginPath();
+      ctx.moveTo(-4, -24);
+      ctx.lineTo(0, -31);
+      ctx.lineTo(5, -24);
+      ctx.fill();
+
+      // Ear
+      ctx.fillStyle = '#f2a7a0';
+      ctx.beginPath();
+      ctx.arc(-11, -12, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pink Macaque Face Mask
+      ctx.fillStyle = '#ffb5b0';
+      ctx.beginPath();
+      ctx.ellipse(4, -10, 10.5, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Expressive Eyes
+      ctx.fillStyle = '#2b1b12';
+      if (hugging) {
+        ctx.strokeStyle = '#2b1b12';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(2, -12, 2.5, Math.PI, 0);
+        ctx.arc(9, -12, 2.5, Math.PI, 0);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(2.5, -12, 2.2, 0, Math.PI * 2);
+        ctx.arc(9.5, -12, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(3.2, -12.8, 0.8, 0, Math.PI * 2);
+        ctx.arc(10.2, -12.8, 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Rosy Cheeks
+      ctx.fillStyle = 'rgba(244, 114, 130, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(1, -8, 2.8, 1.6, 0, 0, Math.PI * 2);
+      ctx.ellipse(11, -8, 2.8, 1.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mouth
+      ctx.strokeStyle = '#5c3329';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      if (sadRainLook && !hugging) {
+        ctx.arc(6, -5.5, 2.4, Math.PI + 0.25, -0.25);
+      } else {
+        ctx.arc(6, -7.5, 2.6, 0.15, Math.PI - 0.15);
+      }
+      ctx.stroke();
+
+      // Hugged Oran-mama in front of Punch
+      if (isPunch && hugging) {
+        drawOrangutanPlushie(12, 4, 0.95, true);
+      }
+
+      // Chapter 3: Punch cradling a small baby monkey in his arms
+      if (isPunch && carryingBaby) {
+        ctx.save();
+        ctx.translate(13, 4);
+        ctx.scale(0.68, 0.68);
+        ctx.fillStyle = carryingBaby.color || '#9e755c';
+        ctx.beginPath();
+        ctx.ellipse(0, 6, 13, 14, 0, 0, Math.PI * 2);
+        ctx.arc(0, -10, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffb5b0';
+        ctx.beginPath();
+        ctx.ellipse(-2, -9, 9, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#2b1b12';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(-5, -10, 2.2, Math.PI, 0);
+        ctx.arc(2, -10, 2.2, Math.PI, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Animated Arms
+      ctx.strokeStyle = isPunch ? '#8c654d' : '#7a5742';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (hugging || carryingBaby) {
+        ctx.moveTo(0, 1);
+        ctx.quadraticCurveTo(14, 1, 16, 7);
+      } else {
+        ctx.moveTo(0, 1);
+        ctx.lineTo(-legSwing * 0.8, 12);
+      }
+      ctx.stroke();
+
+      ctx.restore();
+
+      // Nameplate & Interactive Prompt
+      if (!isPunch && name) {
+        ctx.save();
+        ctx.font = 'bold 12px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        const tag = befriended ? `💖 ${name}` : `👋 ${name}`;
+        ctx.fillStyle = 'rgba(255, 250, 242, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(x - 42, y - 52, 84, 20, 10);
+        ctx.fill();
+        ctx.fillStyle = befriended ? '#d6336c' : '#5c4033';
+        ctx.fillText(tag, x, y - 38);
+        ctx.restore();
+
+        if (!befriended && (state.chapter === 2 || state.chapter === 4)) {
+          const dist = Math.hypot((punch.x + 21) - x, (punch.y + 24) - y);
+          if (dist <= 115) {
+            drawFloatingPrompt(x, y - 66, 'Press C / E / Tap Hug to Greet');
+          }
+        }
+      }
+    }
+
+    function drawBabyMonkeys() {
+      for (const baby of babyMonkeys) {
+        if (baby.carried) continue;
+        const shiverX = baby.rescued ? 0 : Math.sin(baby.shiver) * 2.2;
+        drawMacaqueCharacter(baby.x + shiverX, baby.y, -1, {
+          isPunch: false,
+          befriended: baby.rescued,
+          name: baby.rescued ? `${baby.name} (Safe!)` : `Hold ${baby.name}`,
+          scale: 0.68
+        });
+
+        if (!baby.rescued && !punch.carryingBaby) {
+          const dist = Math.hypot((punch.x + 21) - baby.x, (punch.y + 24) - baby.y);
+          if (dist <= 115) {
+            drawFloatingPrompt(baby.x, baby.y - 66, 'Press C / E / Tap Hug to Cradle');
+          }
+        }
+      }
+    }
+
+    function drawWayfinderGuide() {
+      let targetX = null;
+      let targetY = null;
+      let label = '';
+
+      if (state.chapter === 1) {
+        if (state.shelterLit) {
+          targetX = 2220;
+          targetY = 740;
+          label = 'Wooden Shelter ➔';
+        } else {
+          let bestDist = Infinity;
+          for (const t of treatsList) {
+            if (t.collected) continue;
+            const d = Math.hypot(t.x - (punch.x + 21), t.y - (punch.y + 24));
+            if (d < bestDist) {
+              bestDist = d;
+              targetX = t.x;
+              targetY = t.y;
+              label = 'Fallen Treat';
+            }
+          }
+        }
+      } else if (state.chapter === 3 && punch.carryingBaby) {
+        targetX = 2320;
+        targetY = 470;
+        label = 'Cozy Nest ➔';
+      } else if (state.chapter === 4 && state.familyGreeted >= 4) {
+        targetX = 2320;
+        targetY = 470;
+        label = 'Sakura Tree ➔';
+      }
+
+      if (targetX === null) return;
+
+      const px = punch.x + punch.width / 2;
+      const py = punch.y - 36;
+      const dx = targetX - px;
+      const dy = targetY - py;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 130) return;
+
+      const angle = Math.atan2(dy, dx);
+      const orbitX = px + Math.cos(angle) * 56;
+      const orbitY = py + Math.sin(angle) * 34;
+
+      ctx.save();
+      ctx.translate(orbitX, orbitY);
+      ctx.fillStyle = 'rgba(255, 249, 240, 0.94)';
+      ctx.strokeStyle = '#f07b22';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-50, -12, 100, 22, 11);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#b85009';
+      ctx.font = 'bold 10px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      const arrow = dx >= 0 ? '➔' : '⬅';
+      ctx.fillText(`${label} ${arrow}`, 0, 3);
+      ctx.restore();
+    }
+
+    function drawWeatherAndParticles() {
+      if (state.chapter === 1) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(210, 230, 255, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (const r of raindrops) {
+          ctx.moveTo(r.x, r.y);
+          ctx.lineTo(r.x + r.vx * 0.025, r.y + r.len);
+        }
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        for (const p of petals) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.shade;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size, p.size * 0.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      for (const pt of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.font = `${Math.round(pt.size)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(pt.emoji, pt.x, pt.y);
+        ctx.restore();
+      }
+    }
+
+    function render() {
+      drawBackground();
+
+      ctx.save();
+      ctx.translate(-state.camera.x, -state.camera.y);
+
+      drawPlatformsAndScenery();
+      drawTreats();
+
+      // Chapter 1 Aloof Elders
+      for (const e of eldersAndBreezes) {
+        drawMacaqueCharacter(e.x, e.y, e.facing, {
+          isPunch: false,
+          name: e.name,
+          scale: 1.12
+        });
+      }
+
+      drawBabyMonkeys();
+
+      // Troop & Family Macaques
+      for (const m of macaques) {
+        const hopOffset = m.befriended ? Math.abs(Math.sin(m.hopTimer)) * 5 : 0;
+        drawMacaqueCharacter(m.x, m.y - hopOffset, m.facing, {
+          isPunch: false,
+          befriended: m.befriended,
+          name: m.name,
+          scale: m.isBaby ? 0.72 : (m.role === 'nest' ? 1.05 : 0.96)
+        });
+      }
+
+      // Little Punch-kun (Always Rendered Clearly)
+      const punchCenterX = punch.x + punch.width / 2;
+      const punchCenterY = punch.y + punch.height - 24;
+
+      if (punch.hugging || punch.hugRipple > 0) {
+        const rippleProgress = 1 - Math.max(0.15, punch.hugRipple);
+        const radius = 28 + rippleProgress * 46 + Math.sin(state.time * 8) * 4;
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 117, 143, ${0.58 * Math.max(0.25, punch.hugRipple)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(punchCenterX, punchCenterY, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 183, 197, 0.18)';
+        ctx.beginPath();
+        ctx.arc(punchCenterX, punchCenterY, radius * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawMacaqueCharacter(
+        punchCenterX,
+        punchCenterY,
+        punch.facing,
+        {
+          isPunch: true,
+          hugging: punch.hugging,
+          walkCycle: punch.walkCycle,
+          scale: 0.95,
+          sadRainLook: state.chapter === 1,
+          carryingBaby: punch.carryingBaby
+        }
+      );
+
+      drawWayfinderGuide();
+      drawWeatherAndParticles();
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 9. MAIN ANIMATION LOOP & INITIALIZATION
+    // =========================================================================
+    let lastTime = performance.now();
+
+    function gameLoop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      update(dt);
+      render();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      initAmbientParticles();
+      renderOfferings();
+      setupChapter(1, true);
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
